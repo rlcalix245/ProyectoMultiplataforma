@@ -3,7 +3,8 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.proyectojoyeria;
-
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
 /**
  *
  * @author danie
@@ -15,10 +16,24 @@ public class FrmClientes extends javax.swing.JFrame {
     /**
      * Creates new form FrmClientes
      */
+    private DefaultTableModel modelo;
+    private int contadorId = 1;
+    
     public FrmClientes() {
         initComponents();
+        String[] columnas = {"ID", "Nombre completo", "Teléfono", "Correo"};
+        modelo = new DefaultTableModel(null, columnas);
+        TableClientes.setModel(modelo);
     }
 
+    private void limpiar() {
+    txtNombre.setText("");
+    txtTelefono.setText("");
+    txtCorreo.setText("");
+    TableClientes.clearSelection();
+    txtNombre.requestFocus();
+}
+    
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -75,6 +90,7 @@ public class FrmClientes extends javax.swing.JFrame {
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
 
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel2.setForeground(new java.awt.Color(46, 94, 142));
         jLabel2.setText("Datos del cliente");
 
@@ -84,15 +100,31 @@ public class FrmClientes extends javax.swing.JFrame {
 
         jLabel5.setText("Correo");
 
+        txtNombre.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtNombreKeyTyped(evt);
+            }
+        });
+
+        txtTelefono.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtTelefonoKeyTyped(evt);
+            }
+        });
+
         txtNuevo.setText("Nuevo");
+        txtNuevo.addActionListener(this::txtNuevoActionPerformed);
 
         txtGuardar.setBackground(new java.awt.Color(46, 94, 142));
         txtGuardar.setForeground(new java.awt.Color(255, 255, 255));
         txtGuardar.setText("Guardar");
+        txtGuardar.addActionListener(this::txtGuardarActionPerformed);
 
         txtModificar.setText("Modificar");
+        txtModificar.addActionListener(this::txtModificarActionPerformed);
 
         btnEliminar.setText("Eliminar");
+        btnEliminar.addActionListener(this::btnEliminarActionPerformed);
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
@@ -165,6 +197,11 @@ public class FrmClientes extends javax.swing.JFrame {
 
             }
         ));
+        TableClientes.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                TableClientesMouseClicked(evt);
+            }
+        });
         jScrollPane1.setViewportView(TableClientes);
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
@@ -210,6 +247,145 @@ public class FrmClientes extends javax.swing.JFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
+    private void txtNuevoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNuevoActionPerformed
+        limpiar();
+    }//GEN-LAST:event_txtNuevoActionPerformed
+
+    private void txtGuardarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtGuardarActionPerformed
+        if (!validar()) {
+        return;
+    }
+        if (existeDuplicado(-1)) {
+        return;
+    }
+        
+    modelo.addRow(new Object[]{
+        contadorId,
+        txtNombre.getText().trim(),
+        txtTelefono.getText().trim(),
+        txtCorreo.getText().trim()
+    });
+    contadorId++;
+    JOptionPane.showMessageDialog(this, "Cliente guardado");
+    limpiar();
+    }//GEN-LAST:event_txtGuardarActionPerformed
+
+    private void txtModificarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtModificarActionPerformed
+        
+        int fila = TableClientes.getSelectedRow();
+    if (fila == -1) {
+        JOptionPane.showMessageDialog(this, "Selecciona un cliente de la tabla");
+        return;
+    }
+    if (!validar()) {
+    return;
+    }
+    if (existeDuplicado(fila)) {
+    return;
+    }
+    modelo.setValueAt(txtNombre.getText().trim(), fila, 1);
+    modelo.setValueAt(txtTelefono.getText().trim(), fila, 2);
+    modelo.setValueAt(txtCorreo.getText().trim(), fila, 3);
+    JOptionPane.showMessageDialog(this, "Cliente modificado");
+    limpiar();
+    }//GEN-LAST:event_txtModificarActionPerformed
+
+    private void btnEliminarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEliminarActionPerformed
+         int fila = TableClientes.getSelectedRow();
+    if (fila == -1) {
+        JOptionPane.showMessageDialog(this, "Selecciona un cliente de la tabla");
+        return;
+    }
+    int resp = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres eliminar este cliente?", "Confirmar", JOptionPane.YES_NO_OPTION);
+    if (resp == JOptionPane.YES_OPTION) {
+        modelo.removeRow(fila);
+        limpiar();
+    }
+    }//GEN-LAST:event_btnEliminarActionPerformed
+
+    private void TableClientesMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_TableClientesMouseClicked
+        int fila = TableClientes.getSelectedRow();
+    if (fila != -1) {
+        txtNombre.setText(modelo.getValueAt(fila, 1).toString());
+        txtTelefono.setText(modelo.getValueAt(fila, 2).toString());
+        txtCorreo.setText(modelo.getValueAt(fila, 3).toString());
+    }
+    }//GEN-LAST:event_TableClientesMouseClicked
+
+    private void txtNombreKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreKeyTyped
+     char c = evt.getKeyChar();
+    if (Character.isDigit(c)) {
+        evt.consume();
+    }
+    }//GEN-LAST:event_txtNombreKeyTyped
+
+    private void txtTelefonoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTelefonoKeyTyped
+    char c = evt.getKeyChar();
+    if (c == '\b') {
+        return; // deja pasar el borrar
+    }
+    if (!Character.isDigit(c) || txtTelefono.getText().length() >= 9) {
+        evt.consume();
+        return;
+    }
+    if (txtTelefono.getText().length() == 4) {
+        txtTelefono.setText(txtTelefono.getText() + "-");
+    }
+    }//GEN-LAST:event_txtTelefonoKeyTyped
+    
+    private boolean validar() {
+    String nombre = txtNombre.getText().trim();
+    String telefono = txtTelefono.getText().trim();
+
+    if (nombre.isEmpty() || telefono.isEmpty() || txtCorreo.getText().trim().isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Llena todos los campos");
+        return false;
+    }
+    for (int i = 0; i < nombre.length(); i++) {
+        if (Character.isDigit(nombre.charAt(i))) {
+            JOptionPane.showMessageDialog(this, "El nombre no puede tener números");
+            txtNombre.requestFocus();
+            return false;
+        }
+    }
+    if (telefono.length() != 9 || telefono.charAt(4) != '-') {
+    JOptionPane.showMessageDialog(this, "El teléfono debe tener el formato 0000-0000");
+    txtTelefono.requestFocus();
+    return false;
+    }
+    for (int i = 0; i < telefono.length(); i++) {
+        if (i != 4 && !Character.isDigit(telefono.charAt(i))) {
+            JOptionPane.showMessageDialog(this, "El teléfono solo puede tener números");
+            txtTelefono.requestFocus();
+            return false;
+        }
+    }
+    return true;
+    }
+    
+    private boolean existeDuplicado(int filaIgnorar) {
+    String nombre = txtNombre.getText().trim();
+    String telefono = txtTelefono.getText().trim();
+    String correo = txtCorreo.getText().trim();
+
+    for (int i = 0; i < modelo.getRowCount(); i++) {
+        if (i == filaIgnorar) {
+            continue;
+        }
+        if (modelo.getValueAt(i, 2).toString().equals(telefono)) {
+            JOptionPane.showMessageDialog(this, "Ya existe un cliente con ese teléfono");
+            return true;
+        }
+        if (modelo.getValueAt(i, 3).toString().equalsIgnoreCase(correo)) {
+            JOptionPane.showMessageDialog(this, "Ya existe un cliente con ese correo");
+            return true;
+        }
+    }
+    return false;
+}
+    
+    
+    
     /**
      * @param args the command line arguments
      */

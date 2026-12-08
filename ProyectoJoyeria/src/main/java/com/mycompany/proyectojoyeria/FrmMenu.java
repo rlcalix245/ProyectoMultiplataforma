@@ -41,6 +41,7 @@ public class FrmMenu extends javax.swing.JFrame {
         btnProductos = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Menú Principal");
         setPreferredSize(new java.awt.Dimension(800, 520));
         setSize(new java.awt.Dimension(800, 520));
 

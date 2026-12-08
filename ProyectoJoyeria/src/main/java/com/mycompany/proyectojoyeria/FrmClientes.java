@@ -22,8 +22,13 @@ public class FrmClientes extends javax.swing.JFrame {
     public FrmClientes() {
         initComponents();
         String[] columnas = {"ID", "Nombre completo", "Teléfono", "Correo"};
-        modelo = new DefaultTableModel(null, columnas);
-        TableClientes.setModel(modelo);
+        modelo = new DefaultTableModel(null, columnas) {
+        @Override
+        public boolean isCellEditable(int fila, int columna) {
+            return false;
+        }
+    };
+    TableClientes.setModel(modelo);
     }
 
     private void limpiar() {
@@ -336,7 +341,14 @@ public class FrmClientes extends javax.swing.JFrame {
     private boolean validar() {
     String nombre = txtNombre.getText().trim();
     String telefono = txtTelefono.getText().trim();
-
+    String correo = txtCorreo.getText().trim();
+    int arroba = correo.indexOf("@");
+    int punto = correo.lastIndexOf(".");
+    if (arroba < 1 || punto < arroba + 2 || punto == correo.length() - 1 || correo.contains(" ")) {
+    JOptionPane.showMessageDialog(this, "Escribir un correo válido por ejemplo: nombre@correo.com)");
+    txtCorreo.requestFocus();
+    return false;
+    }
     if (nombre.isEmpty() || telefono.isEmpty() || txtCorreo.getText().trim().isEmpty()) {
         JOptionPane.showMessageDialog(this, "Llena todos los campos");
         return false;

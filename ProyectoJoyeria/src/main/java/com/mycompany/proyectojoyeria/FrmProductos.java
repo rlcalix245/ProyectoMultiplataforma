@@ -51,6 +51,7 @@ public class FrmProductos extends javax.swing.JFrame {
         Datos = new javax.swing.JTable();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Administración de Productos");
 
         jPanel1.setBackground(new java.awt.Color(46, 94, 142));
 

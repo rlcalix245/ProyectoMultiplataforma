@@ -291,6 +291,7 @@ public class FrmVentas extends javax.swing.JFrame {
         btnMenu = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Registro de Ventas");
 
         jPanel2.setBackground(new java.awt.Color(46, 94, 142));
 

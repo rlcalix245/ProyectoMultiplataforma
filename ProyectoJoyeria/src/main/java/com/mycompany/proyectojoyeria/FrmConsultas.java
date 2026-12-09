@@ -5,10 +5,9 @@
 package com.mycompany.proyectojoyeria;
 
 import java.awt.Color;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
@@ -20,6 +19,10 @@ import javax.swing.table.DefaultTableModel;
 public class FrmConsultas extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmConsultas.class.getName());
+    
+    private final ConsultaDAO consultaDAO = new ConsultaDAO();
+    private final ClienteDAO clienteDAO = new ClienteDAO();
+    private final List<Integer> idsClientes = new ArrayList<>();
 
     /**
      * Creates new form FrmConsultas
@@ -27,7 +30,6 @@ public class FrmConsultas extends javax.swing.JFrame {
     public FrmConsultas() {
         initComponents();
         this.setLocationRelativeTo(null);
-        //cargarClientes();
         btnDisponiblesActionPerformed(null);
     }
     
@@ -48,27 +50,33 @@ public class FrmConsultas extends javax.swing.JFrame {
 
         activo.setBackground(new Color(0x2E5E8E));
         activo.setForeground(Color.WHITE);
-        
+
         pnlConsulta.revalidate();
         pnlConsulta.repaint();
     }
     
-    /*private void cargarClientes() {
+    private void cargarVista(String vista) {
         try {
-            Connection con = Conexion.obtener();
-            PreparedStatement ps = con.prepareStatement(
-                    "SELECT NombreCompleto FROM Clientes ORDER BY NombreCompleto");
-            ResultSet rs = ps.executeQuery();
-
-            cmbCliente.removeAllItems();
-            while (rs.next()) {
-                cmbCliente.addItem(rs.getString("NombreCompleto"));
-            }
-            con.close();
+            Datos.setModel(consultaDAO.consultar(vista));
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
         }
-    }*/
+    }
+    
+    private void cargarClientes() {
+        try {
+            cmbCliente.removeAllItems();
+            idsClientes.clear();
+            for (Object[] fila : clienteDAO.listar()) {
+                idsClientes.add((Integer) fila[0]);
+                cmbCliente.addItem((String) fila[1]);
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -238,11 +246,11 @@ public class FrmConsultas extends javax.swing.JFrame {
                 .addGap(14, 14, 14)
                 .addComponent(lblTitulo)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 29, Short.MAX_VALUE)
-                .addGroup(pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblCliente)
+                .addGroup(pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                         .addComponent(cmbCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(btnConsultar, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(btnConsultar, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(lblCliente))
                 .addGap(31, 31, 31))
         );
 
@@ -298,144 +306,45 @@ public class FrmConsultas extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnDisponiblesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDisponiblesActionPerformed
-        mostrarOpcion(btnDisponibles, "Productos disponibles", "Productos con existencia mayor a cero.", false);
-
-        /*DefaultTableModel modelo = new DefaultTableModel();
-        modelo.addColumn("Código");
-        modelo.addColumn("Nombre");
-        modelo.addColumn("Categoría");
-        modelo.addColumn("Precio");
-        modelo.addColumn("Existencia");
-
-        try {
-            Connection con = Conexion.obtener();
-            PreparedStatement ps = con.prepareStatement(
-                    "SELECT Codigo, Nombre, Categoria, Precio, Existencia FROM vw_ProductosDisponibles");
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                modelo.addRow(new Object[]{
-                    rs.getString("Codigo"),
-                    rs.getString("Nombre"),
-                    rs.getString("Categoria"),
-                    rs.getDouble("Precio"),
-                    rs.getInt("Existencia")
-                });
-            }
-            Datos.setModel(modelo);
-            con.close();
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
-        }*/
+        mostrarOpcion(btnDisponibles, "Productos disponibles",
+                "Productos con existencias mayores a cero.", false);
+        cargarVista(ConsultaDAO.PRODUCTOS_DISPONIBLES);
     }//GEN-LAST:event_btnDisponiblesActionPerformed
 
     private void btnVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVentasActionPerformed
-        mostrarOpcion(btnVentas, "Ventas realizadas", "Historial de todas las ventas registradas.", false);
-
-        /*DefaultTableModel modelo = new DefaultTableModel();
-        modelo.addColumn("Venta");
-        modelo.addColumn("Fecha");
-        modelo.addColumn("Cliente");
-        modelo.addColumn("Vendedor");
-        modelo.addColumn("Total");
-
-        try {
-            Connection con = Conexion.obtener();
-            PreparedStatement ps = con.prepareStatement(
-                    "SELECT IdVenta, CONVERT(VARCHAR(10), Fecha, 103) AS Fecha, Cliente, Vendedor, Total "
-                    + "FROM vw_VentasRealizadas ORDER BY IdVenta DESC");
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                modelo.addRow(new Object[]{
-                    rs.getInt("IdVenta"),
-                    rs.getString("Fecha"),
-                    rs.getString("Cliente"),
-                    rs.getString("Vendedor"),
-                    rs.getDouble("Total")
-                });
-            }
-            Datos.setModel(modelo);
-            con.close();
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
-        }*/
+        mostrarOpcion(btnVentas, "Ventas realizadas",
+            "Historial de todas las ventas registradas.", false);
+        cargarVista(ConsultaDAO.VENTAS_REALIZADAS);
     }//GEN-LAST:event_btnVentasActionPerformed
 
     private void btnComprasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnComprasActionPerformed
         mostrarOpcion(btnCompras, "Compras por cliente", "", true);
-        Datos.setModel(new DefaultTableModel());
+        cargarClientes();
+        cargarVista(ConsultaDAO.COMPRAS_POR_CLIENTE);
     }//GEN-LAST:event_btnComprasActionPerformed
 
     private void btnExistenciasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExistenciasActionPerformed
-        mostrarOpcion(btnExistencias, "Pocas existencias", "Productos con existencia igual o menor al stock mínimo.", false);
-
-        /*DefaultTableModel modelo = new DefaultTableModel();
-        modelo.addColumn("Código");
-        modelo.addColumn("Nombre");
-        modelo.addColumn("Categoría");
-        modelo.addColumn("Existencia");
-        modelo.addColumn("Stock mínimo");
-
-        try {
-            Connection con = Conexion.obtener();
-            PreparedStatement ps = con.prepareStatement(
-                    "SELECT Codigo, Nombre, Categoria, Existencia, StockMinimo FROM vw_PocasExistencias");
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                modelo.addRow(new Object[]{
-                    rs.getString("Codigo"),
-                    rs.getString("Nombre"),
-                    rs.getString("Categoria"),
-                    rs.getInt("Existencia"),
-                    rs.getInt("StockMinimo")
-                });
-            }
-            Datos.setModel(modelo);
-            con.close();
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
-        }*/
+        mostrarOpcion(btnExistencias, "Pocas existencias",
+            "Productos con 5 o menos existencias.", false);
+        cargarVista(ConsultaDAO.POCAS_EXISTENCIAS);
     }//GEN-LAST:event_btnExistenciasActionPerformed
 
     private void btnConsultarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConsultarActionPerformed
-        /*if (cmbCliente.getSelectedItem() == null) {
+        int pos = cmbCliente.getSelectedIndex();
+        if (pos == -1) {
             JOptionPane.showMessageDialog(this, "Seleccione un cliente");
             return;
         }
-
-        DefaultTableModel modelo = new DefaultTableModel();
-        modelo.addColumn("Venta");
-        modelo.addColumn("Fecha");
-        modelo.addColumn("Producto");
-        modelo.addColumn("Cantidad");
-        modelo.addColumn("Precio");
-        modelo.addColumn("Subtotal");
-
         try {
-            Connection con = Conexion.obtener();
-            PreparedStatement ps = con.prepareStatement(
-                    "SELECT IdVenta, CONVERT(VARCHAR(10), Fecha, 103) AS Fecha, Producto, Cantidad, "
-                    + "PrecioUnitario, Subtotal FROM vw_ComprasPorCliente WHERE Cliente = ? ORDER BY IdVenta");
-            ps.setString(1, cmbCliente.getSelectedItem().toString());
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                modelo.addRow(new Object[]{
-                    rs.getInt("IdVenta"),
-                    rs.getString("Fecha"),
-                    rs.getString("Producto"),
-                    rs.getInt("Cantidad"),
-                    rs.getDouble("PrecioUnitario"),
-                    rs.getDouble("Subtotal")
-                });
-            }
+            DefaultTableModel modelo = consultaDAO.comprasDeCliente(idsClientes.get(pos));
             Datos.setModel(modelo);
-            con.close();
+            if (modelo.getRowCount() == 0) {
+                JOptionPane.showMessageDialog(this, "Este cliente aún no tiene compras registradas");
+            }
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
-        }*/
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
     }//GEN-LAST:event_btnConsultarActionPerformed
 
     private void btnMenuActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenuActionPerformed

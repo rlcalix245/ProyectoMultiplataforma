@@ -4,6 +4,15 @@
  */
 package com.mycompany.proyectojoyeria;
 
+import java.awt.Color;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import javax.swing.JButton;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author danie
@@ -17,7 +26,49 @@ public class FrmConsultas extends javax.swing.JFrame {
      */
     public FrmConsultas() {
         initComponents();
+        this.setLocationRelativeTo(null);
+        //cargarClientes();
+        btnDisponiblesActionPerformed(null);
     }
+    
+    private void mostrarOpcion(JButton activo, String titulo, String descripcion, boolean conCliente) {
+        lblTitulo.setText(titulo);
+        lblCliente.setText(conCliente ? "Cliente" : descripcion);
+        cmbCliente.setVisible(conCliente);
+        btnConsultar.setVisible(conCliente);
+
+        btnDisponibles.setBackground(new Color(0xE1E4E8));
+        btnDisponibles.setForeground(Color.BLACK);
+        btnVentas.setBackground(new Color(0xE1E4E8));
+        btnVentas.setForeground(Color.BLACK);
+        btnCompras.setBackground(new Color(0xE1E4E8));
+        btnCompras.setForeground(Color.BLACK);
+        btnExistencias.setBackground(new Color(0xE1E4E8));
+        btnExistencias.setForeground(Color.BLACK);
+
+        activo.setBackground(new Color(0x2E5E8E));
+        activo.setForeground(Color.WHITE);
+        
+        pnlConsulta.revalidate();
+        pnlConsulta.repaint();
+    }
+    
+    /*private void cargarClientes() {
+        try {
+            Connection con = Conexion.obtener();
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT NombreCompleto FROM Clientes ORDER BY NombreCompleto");
+            ResultSet rs = ps.executeQuery();
+
+            cmbCliente.removeAllItems();
+            while (rs.next()) {
+                cmbCliente.addItem(rs.getString("NombreCompleto"));
+            }
+            con.close();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }
+    }*/
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -34,13 +85,18 @@ public class FrmConsultas extends javax.swing.JFrame {
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
         jPanel2 = new javax.swing.JPanel();
-        jButton1 = new javax.swing.JButton();
-        jButton2 = new javax.swing.JButton();
-        jButton3 = new javax.swing.JButton();
-        jButton4 = new javax.swing.JButton();
+        btnDisponibles = new javax.swing.JButton();
+        btnVentas = new javax.swing.JButton();
+        btnCompras = new javax.swing.JButton();
+        btnExistencias = new javax.swing.JButton();
         jScrollPane2 = new javax.swing.JScrollPane();
-        jTable2 = new javax.swing.JTable();
-        jPanel3 = new javax.swing.JPanel();
+        Datos = new javax.swing.JTable();
+        pnlConsulta = new javax.swing.JPanel();
+        lblTitulo = new javax.swing.JLabel();
+        lblCliente = new javax.swing.JLabel();
+        cmbCliente = new javax.swing.JComboBox<>();
+        btnConsultar = new javax.swing.JButton();
+        btnMenu = new javax.swing.JButton();
 
         jTable1.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -84,21 +140,25 @@ public class FrmConsultas extends javax.swing.JFrame {
         jLabel2.setForeground(new java.awt.Color(31, 78, 121));
         jLabel2.setText("Consultas");
 
-        jButton1.setBackground(new java.awt.Color(204, 204, 204));
-        jButton1.setForeground(new java.awt.Color(0, 0, 0));
-        jButton1.setText("Productos disponibles");
+        btnDisponibles.setBackground(new java.awt.Color(204, 204, 204));
+        btnDisponibles.setForeground(new java.awt.Color(0, 0, 0));
+        btnDisponibles.setText("Productos disponibles");
+        btnDisponibles.addActionListener(this::btnDisponiblesActionPerformed);
 
-        jButton2.setBackground(new java.awt.Color(204, 204, 204));
-        jButton2.setForeground(new java.awt.Color(0, 0, 0));
-        jButton2.setText("Ventas realizadas");
+        btnVentas.setBackground(new java.awt.Color(204, 204, 204));
+        btnVentas.setForeground(new java.awt.Color(0, 0, 0));
+        btnVentas.setText("Ventas realizadas");
+        btnVentas.addActionListener(this::btnVentasActionPerformed);
 
-        jButton3.setBackground(new java.awt.Color(204, 204, 204));
-        jButton3.setForeground(new java.awt.Color(0, 0, 0));
-        jButton3.setText("Compras por cliente");
+        btnCompras.setBackground(new java.awt.Color(204, 204, 204));
+        btnCompras.setForeground(new java.awt.Color(0, 0, 0));
+        btnCompras.setText("Compras por cliente");
+        btnCompras.addActionListener(this::btnComprasActionPerformed);
 
-        jButton4.setBackground(new java.awt.Color(204, 204, 204));
-        jButton4.setForeground(new java.awt.Color(0, 0, 0));
-        jButton4.setText("Pocas existencias");
+        btnExistencias.setBackground(new java.awt.Color(204, 204, 204));
+        btnExistencias.setForeground(new java.awt.Color(0, 0, 0));
+        btnExistencias.setText("Pocas existencias");
+        btnExistencias.addActionListener(this::btnExistenciasActionPerformed);
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
@@ -106,13 +166,13 @@ public class FrmConsultas extends javax.swing.JFrame {
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addGap(19, 19, 19)
-                .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnDisponibles, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
-                .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnVentas, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
-                .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnCompras, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
-                .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnExistencias, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(32, Short.MAX_VALUE))
         );
         jPanel2Layout.setVerticalGroup(
@@ -120,14 +180,15 @@ public class FrmConsultas extends javax.swing.JFrame {
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addContainerGap(24, Short.MAX_VALUE)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(btnDisponibles, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnVentas, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnCompras, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnExistencias, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(19, 19, 19))
         );
 
-        jTable2.setModel(new javax.swing.table.DefaultTableModel(
+        Datos.setBackground(new java.awt.Color(255, 255, 255));
+        Datos.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {},
                 {},
@@ -138,20 +199,57 @@ public class FrmConsultas extends javax.swing.JFrame {
 
             }
         ));
-        jScrollPane2.setViewportView(jTable2);
+        jScrollPane2.setViewportView(Datos);
 
-        jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        pnlConsulta.setBackground(new java.awt.Color(255, 255, 255));
+        pnlConsulta.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
 
-        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
-        jPanel3.setLayout(jPanel3Layout);
-        jPanel3Layout.setHorizontalGroup(
-            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 0, Short.MAX_VALUE)
+        lblTitulo.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(46, 94, 142));
+        lblTitulo.setText("jLabel3");
+
+        lblCliente.setForeground(new java.awt.Color(0, 0, 0));
+        lblCliente.setText("Cliente");
+
+        btnConsultar.setBackground(new java.awt.Color(46, 94, 142));
+        btnConsultar.setForeground(new java.awt.Color(255, 255, 255));
+        btnConsultar.setText("Consultar");
+        btnConsultar.addActionListener(this::btnConsultarActionPerformed);
+
+        javax.swing.GroupLayout pnlConsultaLayout = new javax.swing.GroupLayout(pnlConsulta);
+        pnlConsulta.setLayout(pnlConsultaLayout);
+        pnlConsultaLayout.setHorizontalGroup(
+            pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlConsultaLayout.createSequentialGroup()
+                .addGap(22, 22, 22)
+                .addGroup(pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblTitulo)
+                    .addGroup(pnlConsultaLayout.createSequentialGroup()
+                        .addComponent(lblCliente)
+                        .addGap(141, 141, 141)
+                        .addComponent(cmbCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 396, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(45, 45, 45)
+                        .addComponent(btnConsultar, javax.swing.GroupLayout.PREFERRED_SIZE, 94, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
-        jPanel3Layout.setVerticalGroup(
-            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 92, Short.MAX_VALUE)
+        pnlConsultaLayout.setVerticalGroup(
+            pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlConsultaLayout.createSequentialGroup()
+                .addGap(14, 14, 14)
+                .addComponent(lblTitulo)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 29, Short.MAX_VALUE)
+                .addGroup(pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblCliente)
+                    .addGroup(pnlConsultaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(cmbCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btnConsultar, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addGap(31, 31, 31))
         );
+
+        btnMenu.setBackground(new java.awt.Color(204, 204, 204));
+        btnMenu.setForeground(new java.awt.Color(0, 0, 0));
+        btnMenu.setText("Menú Principal");
+        btnMenu.addActionListener(this::btnMenuActionPerformed);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -159,20 +257,21 @@ public class FrmConsultas extends javax.swing.JFrame {
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(16, 16, 16)
-                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(28, 28, 28)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 936, Short.MAX_VALUE)
-                            .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
-                .addContainerGap(33, Short.MAX_VALUE))
+                .addGap(28, 28, 28)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(pnlConsulta, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 960, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(26, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addGap(0, 0, Short.MAX_VALUE)
                 .addComponent(jLabel2)
                 .addGap(438, 438, 438))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(btnMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(39, 39, 39))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -180,17 +279,170 @@ public class FrmConsultas extends javax.swing.JFrame {
                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addComponent(jLabel2)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
-                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 36, Short.MAX_VALUE)
-                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 271, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(26, 26, 26))
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)
+                        .addComponent(pnlConsulta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 271, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(26, 26, 26))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(29, 29, 29)
+                        .addComponent(btnMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnDisponiblesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDisponiblesActionPerformed
+        mostrarOpcion(btnDisponibles, "Productos disponibles", "Productos con existencia mayor a cero.", false);
+
+        /*DefaultTableModel modelo = new DefaultTableModel();
+        modelo.addColumn("Código");
+        modelo.addColumn("Nombre");
+        modelo.addColumn("Categoría");
+        modelo.addColumn("Precio");
+        modelo.addColumn("Existencia");
+
+        try {
+            Connection con = Conexion.obtener();
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT Codigo, Nombre, Categoria, Precio, Existencia FROM vw_ProductosDisponibles");
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+                modelo.addRow(new Object[]{
+                    rs.getString("Codigo"),
+                    rs.getString("Nombre"),
+                    rs.getString("Categoria"),
+                    rs.getDouble("Precio"),
+                    rs.getInt("Existencia")
+                });
+            }
+            Datos.setModel(modelo);
+            con.close();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }*/
+    }//GEN-LAST:event_btnDisponiblesActionPerformed
+
+    private void btnVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVentasActionPerformed
+        mostrarOpcion(btnVentas, "Ventas realizadas", "Historial de todas las ventas registradas.", false);
+
+        /*DefaultTableModel modelo = new DefaultTableModel();
+        modelo.addColumn("Venta");
+        modelo.addColumn("Fecha");
+        modelo.addColumn("Cliente");
+        modelo.addColumn("Vendedor");
+        modelo.addColumn("Total");
+
+        try {
+            Connection con = Conexion.obtener();
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT IdVenta, CONVERT(VARCHAR(10), Fecha, 103) AS Fecha, Cliente, Vendedor, Total "
+                    + "FROM vw_VentasRealizadas ORDER BY IdVenta DESC");
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+                modelo.addRow(new Object[]{
+                    rs.getInt("IdVenta"),
+                    rs.getString("Fecha"),
+                    rs.getString("Cliente"),
+                    rs.getString("Vendedor"),
+                    rs.getDouble("Total")
+                });
+            }
+            Datos.setModel(modelo);
+            con.close();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }*/
+    }//GEN-LAST:event_btnVentasActionPerformed
+
+    private void btnComprasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnComprasActionPerformed
+        mostrarOpcion(btnCompras, "Compras por cliente", "", true);
+        Datos.setModel(new DefaultTableModel());
+    }//GEN-LAST:event_btnComprasActionPerformed
+
+    private void btnExistenciasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExistenciasActionPerformed
+        mostrarOpcion(btnExistencias, "Pocas existencias", "Productos con existencia igual o menor al stock mínimo.", false);
+
+        /*DefaultTableModel modelo = new DefaultTableModel();
+        modelo.addColumn("Código");
+        modelo.addColumn("Nombre");
+        modelo.addColumn("Categoría");
+        modelo.addColumn("Existencia");
+        modelo.addColumn("Stock mínimo");
+
+        try {
+            Connection con = Conexion.obtener();
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT Codigo, Nombre, Categoria, Existencia, StockMinimo FROM vw_PocasExistencias");
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+                modelo.addRow(new Object[]{
+                    rs.getString("Codigo"),
+                    rs.getString("Nombre"),
+                    rs.getString("Categoria"),
+                    rs.getInt("Existencia"),
+                    rs.getInt("StockMinimo")
+                });
+            }
+            Datos.setModel(modelo);
+            con.close();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }*/
+    }//GEN-LAST:event_btnExistenciasActionPerformed
+
+    private void btnConsultarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConsultarActionPerformed
+        /*if (cmbCliente.getSelectedItem() == null) {
+            JOptionPane.showMessageDialog(this, "Seleccione un cliente");
+            return;
+        }
+
+        DefaultTableModel modelo = new DefaultTableModel();
+        modelo.addColumn("Venta");
+        modelo.addColumn("Fecha");
+        modelo.addColumn("Producto");
+        modelo.addColumn("Cantidad");
+        modelo.addColumn("Precio");
+        modelo.addColumn("Subtotal");
+
+        try {
+            Connection con = Conexion.obtener();
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT IdVenta, CONVERT(VARCHAR(10), Fecha, 103) AS Fecha, Producto, Cantidad, "
+                    + "PrecioUnitario, Subtotal FROM vw_ComprasPorCliente WHERE Cliente = ? ORDER BY IdVenta");
+            ps.setString(1, cmbCliente.getSelectedItem().toString());
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+                modelo.addRow(new Object[]{
+                    rs.getInt("IdVenta"),
+                    rs.getString("Fecha"),
+                    rs.getString("Producto"),
+                    rs.getInt("Cantidad"),
+                    rs.getDouble("PrecioUnitario"),
+                    rs.getDouble("Subtotal")
+                });
+            }
+            Datos.setModel(modelo);
+            con.close();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }*/
+    }//GEN-LAST:event_btnConsultarActionPerformed
+
+    private void btnMenuActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenuActionPerformed
+        FrmMenu men = new FrmMenu();
+        men.setVisible(true);
+        this.hide();
+    }//GEN-LAST:event_btnMenuActionPerformed
 
     /**
      * @param args the command line arguments
@@ -218,18 +470,23 @@ public class FrmConsultas extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton jButton1;
-    private javax.swing.JButton jButton2;
-    private javax.swing.JButton jButton3;
-    private javax.swing.JButton jButton4;
+    private javax.swing.JTable Datos;
+    private javax.swing.JButton btnCompras;
+    private javax.swing.JButton btnConsultar;
+    private javax.swing.JButton btnDisponibles;
+    private javax.swing.JButton btnExistencias;
+    private javax.swing.JButton btnMenu;
+    private javax.swing.JButton btnVentas;
+    private javax.swing.JComboBox<String> cmbCliente;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
-    private javax.swing.JPanel jPanel3;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JTable jTable1;
-    private javax.swing.JTable jTable2;
+    private javax.swing.JLabel lblCliente;
+    private javax.swing.JLabel lblTitulo;
+    private javax.swing.JPanel pnlConsulta;
     // End of variables declaration//GEN-END:variables
 }

@@ -5,6 +5,7 @@
 package com.mycompany.proyectojoyeria;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import java.sql.SQLException;
 /**
  *
  * @author danie
@@ -17,10 +18,11 @@ public class FrmClientes extends javax.swing.JFrame {
      * Creates new form FrmClientes
      */
     private DefaultTableModel modelo;
-    private int contadorId = 1;
+    private final ClienteDAO clienteDAO = new ClienteDAO();
     
     public FrmClientes() {
         initComponents();
+        this.setLocationRelativeTo(null);
         String[] columnas = {"ID", "Nombre completo", "Teléfono", "Correo"};
         modelo = new DefaultTableModel(null, columnas) {
         @Override
@@ -29,6 +31,19 @@ public class FrmClientes extends javax.swing.JFrame {
         }
     };
     TableClientes.setModel(modelo);
+    cargarTabla();
+    }
+    
+    private void cargarTabla() {
+        try {
+            modelo.setRowCount(0);
+            for (Object[] fila : clienteDAO.listar()) {
+                modelo.addRow(fila);
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
     }
 
     private void limpiar() {
@@ -258,41 +273,52 @@ public class FrmClientes extends javax.swing.JFrame {
 
     private void txtGuardarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtGuardarActionPerformed
         if (!validar()) {
-        return;
-    }
-        if (existeDuplicado(-1)) {
-        return;
-    }
-        
-    modelo.addRow(new Object[]{
-        contadorId,
-        txtNombre.getText().trim(),
-        txtTelefono.getText().trim(),
-        txtCorreo.getText().trim()
-    });
-    contadorId++;
-    JOptionPane.showMessageDialog(this, "Cliente guardado");
-    limpiar();
+            return;
+        }
+            if (existeDuplicado(-1)) {
+            return;
+        }
+
+        try {
+            clienteDAO.insertar(txtNombre.getText().trim(),
+                                txtTelefono.getText().trim(),
+                                txtCorreo.getText().trim());
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+            return;
+        }
+        cargarTabla();
+        JOptionPane.showMessageDialog(this, "Cliente guardado");
+        limpiar();
     }//GEN-LAST:event_txtGuardarActionPerformed
 
     private void txtModificarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtModificarActionPerformed
-        
         int fila = TableClientes.getSelectedRow();
-    if (fila == -1) {
-        JOptionPane.showMessageDialog(this, "Selecciona un cliente de la tabla");
+        if (fila == -1) {
+            JOptionPane.showMessageDialog(this, "Selecciona un cliente de la tabla");
+            return;
+        }
+        if (!validar()) {
         return;
-    }
-    if (!validar()) {
-    return;
-    }
-    if (existeDuplicado(fila)) {
-    return;
-    }
-    modelo.setValueAt(txtNombre.getText().trim(), fila, 1);
-    modelo.setValueAt(txtTelefono.getText().trim(), fila, 2);
-    modelo.setValueAt(txtCorreo.getText().trim(), fila, 3);
-    JOptionPane.showMessageDialog(this, "Cliente modificado");
-    limpiar();
+        }
+        if (existeDuplicado(fila)) {
+        return;
+        }
+        int id = (Integer) modelo.getValueAt(fila, 0);
+        try {
+            clienteDAO.actualizar(id,
+                                  txtNombre.getText().trim(),
+                                  txtTelefono.getText().trim(),
+                                  txtCorreo.getText().trim());
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+            return;
+        }
+        cargarTabla();
+        JOptionPane.showMessageDialog(this, "Cliente modificado");
+        limpiar();
     }//GEN-LAST:event_txtModificarActionPerformed
 
     private void btnEliminarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEliminarActionPerformed
@@ -303,7 +329,15 @@ public class FrmClientes extends javax.swing.JFrame {
     }
     int resp = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres eliminar este cliente?", "Confirmar", JOptionPane.YES_NO_OPTION);
     if (resp == JOptionPane.YES_OPTION) {
-        modelo.removeRow(fila);
+        int id = (Integer) modelo.getValueAt(fila, 0);
+        try {
+            clienteDAO.eliminar(id);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+            return;
+        }
+        cargarTabla();
         limpiar();
     }
     }//GEN-LAST:event_btnEliminarActionPerformed

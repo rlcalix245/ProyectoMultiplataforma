@@ -84,6 +84,7 @@ public class FrmClientes extends javax.swing.JFrame {
         TableClientes = new javax.swing.JTable();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Administracion de Clientes");
 
         jPanel2.setBackground(new java.awt.Color(46, 94, 142));
 

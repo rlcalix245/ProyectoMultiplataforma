@@ -120,6 +120,7 @@ public class FrmConsultas extends javax.swing.JFrame {
         jScrollPane1.setViewportView(jTable1);
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Consultas");
 
         jPanel1.setBackground(new java.awt.Color(46, 94, 142));
 

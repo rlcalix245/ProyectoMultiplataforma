@@ -3,9 +3,17 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.mycompany.proyectojoyeria;
-import java.sql.*;
+
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author danie
@@ -17,14 +25,229 @@ public class FrmVentas extends javax.swing.JFrame {
     /**
      * Creates new form FrmVentas
      */
-    
-    private DefaultTableModel modelo;
-    
-   
-    
+    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private final ClienteDAO clienteDAO = new ClienteDAO();
+    private final ProductoDAO productoDAO = new ProductoDAO();
+    private final VentaDAO ventaDAO = new VentaDAO();
+
+    private DefaultTableModel modelo;            // el "carrito" (jTable1)
+
+    // Cliente y producto elegidos actualmente
+    private Integer idClienteSel = null;
+    private String nombreClienteSel = null;
+    private Integer idProductoSel = null;
+    private String nombreProductoSel = null;
+    private int existenciaSel = 0;
+
     public FrmVentas() {
         initComponents();
-        
+        this.setLocationRelativeTo(null);
+
+        modelo = new DefaultTableModel(null, new String[]{"ID", "Producto", "Precio", "Cantidad", "Subtotal"}) {
+            @Override
+            public boolean isCellEditable(int fila, int columna) {
+                return false;
+            }
+        };
+        jTable1.setModel(modelo);
+
+        txtFecha.setText(LocalDate.now().format(FORMATO_FECHA));   // dd/MM/yyyy
+        txtPrecio.setEditable(false);
+        txtExistencia.setEditable(false);
+        jLabel13.setText("0.00");
+
+        // Eventos que el formulario no tenía conectados (fuera del código generado):
+        txtCliente.addActionListener(e -> buscarCliente());      // Enter en Cliente
+        txtProducto.addActionListener(e -> buscarProducto());    // Enter en Producto
+        btnQuitar.addActionListener(e -> quitarProducto());
+        btnCancelar.addActionListener(e -> cancelarVenta());
+        btnFinalizar.addActionListener(e -> finalizarVenta());
+    }
+
+    // ------------------------------------------------------------------
+    // Búsqueda de cliente y producto
+    // ------------------------------------------------------------------
+
+    /** Busca el cliente escrito en txtCliente. Si hay varios parecidos, deja elegir. */
+    private boolean buscarCliente() {
+        String texto = txtCliente.getText().trim();
+        if (texto.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Escribe el nombre del cliente");
+            return false;
+        }
+        if (idClienteSel != null && texto.equalsIgnoreCase(nombreClienteSel)) {
+            return true;   // ya estaba elegido
+        }
+        try {
+            List<Object[]> resultado = clienteDAO.buscarPorNombre(texto);
+            if (resultado.isEmpty()) {
+                idClienteSel = null;
+                JOptionPane.showMessageDialog(this,
+                        "No se encontró ningún cliente con ese nombre.\n"
+                      + "Regístralo primero en Administración de Clientes.");
+                return false;
+            }
+            Object[] elegido = elegir(resultado, 1, "Clientes encontrados", "Selecciona el cliente:");
+            if (elegido == null) {
+                return false;
+            }
+            idClienteSel = (Integer) elegido[0];
+            nombreClienteSel = (String) elegido[1];
+            txtCliente.setText(nombreClienteSel);
+            return true;
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+            return false;
+        }
+    }
+
+    /** Busca el producto escrito en txtProducto y muestra su precio y existencias. */
+    private boolean buscarProducto() {
+        String texto = txtProducto.getText().trim();
+        if (texto.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Escribe el nombre del producto");
+            return false;
+        }
+        if (idProductoSel != null && texto.equalsIgnoreCase(nombreProductoSel)) {
+            return true;   // ya estaba elegido
+        }
+        try {
+            List<Object[]> resultado = productoDAO.buscarPorNombre(texto);
+            if (resultado.isEmpty()) {
+                limpiarProducto();
+                JOptionPane.showMessageDialog(this, "No se encontró ningún producto con ese nombre");
+                return false;
+            }
+            Object[] elegido = elegir(resultado, 1, "Productos encontrados", "Selecciona el producto:");
+            if (elegido == null) {
+                return false;
+            }
+            idProductoSel = (Integer) elegido[0];
+            nombreProductoSel = (String) elegido[1];
+            existenciaSel = (Integer) elegido[3];
+            txtProducto.setText(nombreProductoSel);
+            txtPrecio.setText(((BigDecimal) elegido[2]).toPlainString());
+            txtExistencia.setText(String.valueOf(existenciaSel));
+            txtCantidad.requestFocus();
+            return true;
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+            return false;
+        }
+    }
+
+    /**
+     * Si la lista tiene un solo elemento (o uno coincide exacto) lo devuelve directo;
+     * si hay varios, muestra una lista para elegir. Devuelve null si se cancela.
+     */
+    private Object[] elegir(List<Object[]> lista, int columnaTexto, String titulo, String mensaje) {
+        if (lista.size() == 1) {
+            return lista.get(0);
+        }
+        String[] etiquetas = new String[lista.size()];
+        for (int i = 0; i < lista.size(); i++) {
+            etiquetas[i] = lista.get(i)[columnaTexto].toString();
+        }
+        Object seleccion = JOptionPane.showInputDialog(this, mensaje, titulo,
+                JOptionPane.QUESTION_MESSAGE, null, etiquetas, etiquetas[0]);
+        if (seleccion == null) {
+            return null;
+        }
+        for (int i = 0; i < etiquetas.length; i++) {
+            if (etiquetas[i].equals(seleccion)) {
+                return lista.get(i);
+            }
+        }
+        return null;
+    }
+
+    private void limpiarProducto() {
+        idProductoSel = null;
+        nombreProductoSel = null;
+        existenciaSel = 0;
+        txtProducto.setText("");
+        txtPrecio.setText("");
+        txtExistencia.setText("");
+        txtCantidad.setText("");
+    }
+
+    // ------------------------------------------------------------------
+    // Carrito
+    // ------------------------------------------------------------------
+
+    private int filaDelProducto(int idProducto) {
+        for (int i = 0; i < modelo.getRowCount(); i++) {
+            if ((Integer) modelo.getValueAt(i, 0) == idProducto) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void recalcularTotal() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (int i = 0; i < modelo.getRowCount(); i++) {
+            total = total.add((BigDecimal) modelo.getValueAt(i, 4));
+        }
+        jLabel13.setText(total.setScale(2).toPlainString());
+    }
+
+    private void quitarProducto() {
+        int fila = jTable1.getSelectedRow();
+        if (fila == -1) {
+            JOptionPane.showMessageDialog(this, "Selecciona un producto de la tabla");
+            return;
+        }
+        modelo.removeRow(fila);
+        recalcularTotal();
+    }
+
+    private void cancelarVenta() {
+        modelo.setRowCount(0);
+        limpiarProducto();
+        idClienteSel = null;
+        nombreClienteSel = null;
+        txtCliente.setText("");
+        txtFecha.setText(LocalDate.now().format(FORMATO_FECHA));
+        recalcularTotal();
+    }
+
+    private void finalizarVenta() {
+        if (modelo.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Agrega al menos un producto a la venta");
+            return;
+        }
+        if (!buscarCliente()) {
+            return;
+        }
+        LocalDate fecha;
+        try {
+            fecha = LocalDate.parse(txtFecha.getText().trim(), FORMATO_FECHA);
+        } catch (DateTimeParseException ex) {
+            JOptionPane.showMessageDialog(this, "La fecha debe tener el formato dd/MM/aaaa, por ejemplo 08/12/2026");
+            txtFecha.requestFocus();
+            return;
+        }
+
+        List<VentaDAO.Item> items = new ArrayList<>();
+        for (int i = 0; i < modelo.getRowCount(); i++) {
+            items.add(new VentaDAO.Item((Integer) modelo.getValueAt(i, 0), (Integer) modelo.getValueAt(i, 3)));
+        }
+
+        String total = jLabel13.getText();
+        try {
+            int idVenta = ventaDAO.registrarVenta(idClienteSel, fecha, items);
+            JOptionPane.showMessageDialog(this, "Venta N° " + idVenta + " registrada.\nTotal: L. " + total);
+            cancelarVenta();
+        } catch (VentaDAO.StockException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, Conexion.explicar(ex));
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
     }
 
     /**
@@ -45,24 +268,20 @@ public class FrmVentas extends javax.swing.JFrame {
         jLabel5 = new javax.swing.JLabel();
         txtCliente = new javax.swing.JTextField();
         txtFecha = new javax.swing.JTextField();
-        cbCliente = new javax.swing.JComboBox<>();
-        jLabel14 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
         jPanel5 = new javax.swing.JPanel();
         jLabel6 = new javax.swing.JLabel();
         jLabel7 = new javax.swing.JLabel();
         jLabel8 = new javax.swing.JLabel();
+        txtProducto = new javax.swing.JTextField();
         txtPrecio = new javax.swing.JTextField();
         txtCantidad = new javax.swing.JTextField();
         jLabel9 = new javax.swing.JLabel();
         jLabel10 = new javax.swing.JLabel();
         txtExistencia = new javax.swing.JTextField();
         btnAgregar = new javax.swing.JButton();
-        cbProducto = new javax.swing.JComboBox<>();
-        txtProducto = new javax.swing.JTextField();
-        jLabel15 = new javax.swing.JLabel();
         jScrollPane1 = new javax.swing.JScrollPane();
-        TableDetalle = new javax.swing.JTable();
+        jTable1 = new javax.swing.JTable();
         btnQuitar = new javax.swing.JButton();
         btnCancelar = new javax.swing.JButton();
         btnFinalizar = new javax.swing.JButton();
@@ -98,24 +317,14 @@ public class FrmVentas extends javax.swing.JFrame {
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
 
-        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel3.setForeground(new java.awt.Color(46, 94, 142));
         jLabel3.setText("Datos de la Venta");
 
-        jLabel4.setText("Buscar Cliente");
+        jLabel4.setText("Cliente");
 
         jLabel5.setText("Fecha");
 
-        txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                txtClienteKeyReleased(evt);
-            }
-        });
-
-        txtFecha.setEditable(false);
         txtFecha.addActionListener(this::txtFechaActionPerformed);
-
-        jLabel14.setText("Cliente");
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
@@ -126,18 +335,14 @@ public class FrmVentas extends javax.swing.JFrame {
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jLabel3, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel3Layout.createSequentialGroup()
-                        .addComponent(jLabel4)
+                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel4)
+                            .addComponent(jLabel5))
                         .addGap(18, 18, 18)
-                        .addComponent(txtCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 153, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addComponent(jLabel14)
-                        .addGap(18, 18, 18)
-                        .addComponent(cbCliente, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGap(18, 18, 18)
-                        .addComponent(jLabel5)))
-                .addGap(18, 18, 18)
-                .addComponent(txtFecha, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(64, 64, 64))
+                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(txtFecha, javax.swing.GroupLayout.PREFERRED_SIZE, 377, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 377, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -147,12 +352,12 @@ public class FrmVentas extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel4)
-                    .addComponent(txtCliente, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(txtCliente, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel5)
-                    .addComponent(txtFecha, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(cbCliente, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel14))
-                .addContainerGap(22, Short.MAX_VALUE))
+                    .addComponent(txtFecha, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(31, Short.MAX_VALUE))
         );
 
         jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
@@ -161,23 +366,16 @@ public class FrmVentas extends javax.swing.JFrame {
         jPanel5.setBackground(new java.awt.Color(255, 255, 255));
         jPanel5.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
 
-        jLabel6.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel6.setForeground(new java.awt.Color(46, 94, 142));
-        jLabel6.setText("Agregar Producto");
+        jLabel6.setText("Datos de la Venta");
 
-        jLabel7.setText("Buscar Producto");
+        jLabel7.setText("Producto");
 
         jLabel8.setText("Precio");
 
-        txtPrecio.setEditable(false);
         txtPrecio.addActionListener(this::txtPrecioActionPerformed);
 
         txtCantidad.addActionListener(this::txtCantidadActionPerformed);
-        txtCantidad.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyTyped(java.awt.event.KeyEvent evt) {
-                txtCantidadKeyTyped(evt);
-            }
-        });
 
         jLabel9.setText("Existencias");
 
@@ -190,17 +388,6 @@ public class FrmVentas extends javax.swing.JFrame {
         btnAgregar.setText("Agregar");
         btnAgregar.addActionListener(this::btnAgregarActionPerformed);
 
-        cbProducto.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { " " }));
-        cbProducto.addActionListener(this::cbProductoActionPerformed);
-
-        txtProducto.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                txtProductoKeyReleased(evt);
-            }
-        });
-
-        jLabel15.setText("Producto");
-
         javax.swing.GroupLayout jPanel5Layout = new javax.swing.GroupLayout(jPanel5);
         jPanel5.setLayout(jPanel5Layout);
         jPanel5Layout.setHorizontalGroup(
@@ -208,34 +395,28 @@ public class FrmVentas extends javax.swing.JFrame {
             .addGroup(jPanel5Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel6, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(jPanel5Layout.createSequentialGroup()
-                        .addComponent(jLabel7)
+                        .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel8)
+                            .addGroup(jPanel5Layout.createSequentialGroup()
+                                .addComponent(jLabel7)
+                                .addGap(18, 18, 18)
+                                .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                    .addGroup(jPanel5Layout.createSequentialGroup()
+                                        .addComponent(txtPrecio, javax.swing.GroupLayout.PREFERRED_SIZE, 89, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(jLabel9)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(txtExistencia, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jLabel10)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(txtCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addComponent(txtProducto))))
                         .addGap(18, 18, 18)
-                        .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(jPanel5Layout.createSequentialGroup()
-                                .addComponent(txtProducto, javax.swing.GroupLayout.PREFERRED_SIZE, 205, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jLabel15)
-                                .addGap(18, 18, 18)
-                                .addComponent(cbProducto, javax.swing.GroupLayout.PREFERRED_SIZE, 307, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(jPanel5Layout.createSequentialGroup()
-                                .addComponent(txtPrecio, javax.swing.GroupLayout.PREFERRED_SIZE, 89, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(jLabel9)
-                                .addGap(18, 18, 18)
-                                .addComponent(txtExistencia, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(jLabel10)
-                                .addGap(18, 18, 18)
-                                .addComponent(txtCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(20, 20, 20)
-                                .addComponent(btnAgregar, javax.swing.GroupLayout.DEFAULT_SIZE, 111, Short.MAX_VALUE)))
-                        .addGap(42, 42, 42))
-                    .addGroup(jPanel5Layout.createSequentialGroup()
-                        .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jLabel6, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel8))
-                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                        .addComponent(btnAgregar)))
+                .addContainerGap(95, Short.MAX_VALUE))
         );
         jPanel5Layout.setVerticalGroup(
             jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -245,23 +426,21 @@ public class FrmVentas extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel7)
-                    .addComponent(cbProducto, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(txtProducto, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel15))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 20, Short.MAX_VALUE)
+                    .addComponent(txtProducto, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel8)
                     .addComponent(txtPrecio, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel9)
-                    .addComponent(txtExistencia, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel10)
                     .addComponent(txtCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel9)
+                    .addComponent(jLabel10)
+                    .addComponent(txtExistencia, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnAgregar))
-                .addGap(15, 15, 15))
+                .addContainerGap(31, Short.MAX_VALUE))
         );
 
-        TableDetalle.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
-        TableDetalle.setModel(new javax.swing.table.DefaultTableModel(
+        jTable1.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
+        jTable1.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {},
                 {},
@@ -272,18 +451,15 @@ public class FrmVentas extends javax.swing.JFrame {
 
             }
         ));
-        jScrollPane1.setViewportView(TableDetalle);
+        jScrollPane1.setViewportView(jTable1);
 
         btnQuitar.setText("Quitar producto");
-        btnQuitar.addActionListener(this::btnQuitarActionPerformed);
 
         btnCancelar.setText("Cancelar");
-        btnCancelar.addActionListener(this::btnCancelarActionPerformed);
 
         btnFinalizar.setBackground(new java.awt.Color(46, 94, 142));
         btnFinalizar.setForeground(new java.awt.Color(255, 255, 255));
         btnFinalizar.setText("Finalizar venta");
-        btnFinalizar.addActionListener(this::btnFinalizarActionPerformed);
 
         jLabel11.setText("Total");
 
@@ -301,7 +477,7 @@ public class FrmVentas extends javax.swing.JFrame {
                 .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 226, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
             .addGroup(jPanel1Layout.createSequentialGroup()
-                .addContainerGap(15, Short.MAX_VALUE)
+                .addContainerGap(13, Short.MAX_VALUE)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addComponent(btnQuitar)
@@ -319,7 +495,7 @@ public class FrmVentas extends javax.swing.JFrame {
                     .addComponent(jScrollPane1, javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jPanel5, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap(16, Short.MAX_VALUE))
+                .addContainerGap(13, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -329,10 +505,10 @@ public class FrmVentas extends javax.swing.JFrame {
                 .addComponent(jLabel2)
                 .addGap(12, 12, 12)
                 .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
+                .addGap(12, 12, 12)
                 .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 161, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnQuitar)
@@ -341,7 +517,7 @@ public class FrmVentas extends javax.swing.JFrame {
                     .addComponent(jLabel11, javax.swing.GroupLayout.PREFERRED_SIZE, 23, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel12)
                     .addComponent(jLabel13))
-                .addContainerGap(40, Short.MAX_VALUE))
+                .addContainerGap(46, Short.MAX_VALUE))
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -377,36 +553,45 @@ public class FrmVentas extends javax.swing.JFrame {
     }//GEN-LAST:event_txtExistenciaActionPerformed
 
     private void btnAgregarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAgregarActionPerformed
-        // TODO add your handling code here:
+        if (!buscarProducto()) {
+            return;
+        }
+        int cantidad;
+        try {
+            cantidad = Integer.parseInt(txtCantidad.getText().trim());
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "La cantidad debe ser un número entero");
+            txtCantidad.requestFocus();
+            return;
+        }
+        if (cantidad <= 0) {
+            JOptionPane.showMessageDialog(this, "La cantidad debe ser mayor que 0");
+            txtCantidad.requestFocus();
+            return;
+        }
+
+        int fila = filaDelProducto(idProductoSel);
+        int yaEnVenta = (fila >= 0) ? (Integer) modelo.getValueAt(fila, 3) : 0;
+        if (cantidad + yaEnVenta > existenciaSel) {
+            JOptionPane.showMessageDialog(this, "No hay suficientes existencias. Disponibles: " + existenciaSel
+                    + (yaEnVenta > 0 ? " (ya agregaste " + yaEnVenta + " a esta venta)" : ""));
+            txtCantidad.requestFocus();
+            return;
+        }
+
+        BigDecimal precio = new BigDecimal(txtPrecio.getText());
+        int nuevaCantidad = cantidad + yaEnVenta;
+        BigDecimal subtotal = precio.multiply(BigDecimal.valueOf(nuevaCantidad));
+        if (fila >= 0) {
+            modelo.setValueAt(nuevaCantidad, fila, 3);
+            modelo.setValueAt(subtotal, fila, 4);
+        } else {
+            modelo.addRow(new Object[]{idProductoSel, nombreProductoSel, precio, nuevaCantidad, subtotal});
+        }
+        recalcularTotal();
+        limpiarProducto();
+        txtProducto.requestFocus();
     }//GEN-LAST:event_btnAgregarActionPerformed
-
-    private void cbProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cbProductoActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_cbProductoActionPerformed
-
-    private void btnQuitarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnQuitarActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnQuitarActionPerformed
-
-    private void btnCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnCancelarActionPerformed
-
-    private void btnFinalizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFinalizarActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnFinalizarActionPerformed
-
-    private void txtClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtClienteKeyReleased
-
-    private void txtProductoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtProductoKeyReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtProductoKeyReleased
-
-    private void txtCantidadKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyTyped
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtCantidadKeyTyped
 
     /**
      * @param args the command line arguments
@@ -434,20 +619,15 @@ public class FrmVentas extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JTable TableDetalle;
     private javax.swing.JButton btnAgregar;
     private javax.swing.JButton btnCancelar;
     private javax.swing.JButton btnFinalizar;
     private javax.swing.JButton btnQuitar;
-    private javax.swing.JComboBox<String> cbCliente;
-    private javax.swing.JComboBox<String> cbProducto;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel13;
-    private javax.swing.JLabel jLabel14;
-    private javax.swing.JLabel jLabel15;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
@@ -461,6 +641,7 @@ public class FrmVentas extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel5;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JTable jTable1;
     private javax.swing.JTextField txtCantidad;
     private javax.swing.JTextField txtCliente;
     private javax.swing.JTextField txtExistencia;
